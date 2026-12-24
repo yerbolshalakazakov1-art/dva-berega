@@ -1,0 +1,24 @@
+// Два Берега: сервер на обычном Node без сторонних пакетов. Запуск: node server/node.mjs [порт]
+// Раздаёт саму игру и держит комнаты по адресу /ws/<код>.
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { gzipSync } from 'zlib'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { Room, Hub, validCode } from './room.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../game'), PORT = +process.argv[2] || +process.env.PORT || 8787, rooms = new Map(), hub = new Hub();
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+/* Файлы держим в памяти сжатыми: первая загрузка вдвое легче, повторная почти бесплатная */
+const mem = new Map(), load = f => { const t = fs.statSync(f).mtimeMs; let c = mem.get(f); if (!c || c.t !== t) { const raw = fs.readFileSync(f); c = { t, raw, gz: /\.(html|js|css|txt)$/.test(f) ? gzipSync(raw, { level: 9 }) : null, tag: '"' + createHash('sha1').update(raw).digest('hex').slice(0, 20) + '"' }; mem.set(f, c); } return c; };
+const srv = http.createServer((q, r) => {
+  let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.includes('\0')) throw 0; } catch (e) { r.writeHead(400); return r.end('400'); } if (p === '/') p = '/index.html'; if (p === '/js/net-config.js') { r.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return r.end('(window.DB=window.DB||{}).netcfg={ws:1};'); }
+  const f = path.join(ROOT, p); if (!f.startsWith(ROOT + path.sep) || /preview/.test(p) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end('404'); } const c = load(f), gz = c.gz && /\bgzip\b/.test(q.headers['accept-encoding'] || ''), h = { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache', vary: 'accept-encoding', etag: c.tag };
+  if (q.headers['if-none-match'] === c.tag) { r.writeHead(304, h); return r.end(); } const b = gz ? c.gz : c.raw; if (gz) h['content-encoding'] = 'gzip'; h['content-length'] = b.length; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : b);
+});
+class Sock { // минимальный WebSocket: текстовые кадры, ping, закрытие
+  constructor(s) { this.s = s; this.b = Buffer.alloc(0); this.parts = []; this.on = {}; s.on('data', d => { this.b = this.b.length ? Buffer.concat([this.b, d]) : d; this.read(); }); const end = () => { if (!this.dead) { this.dead = true; this.on.close && this.on.close(); } }; s.on('close', end); s.on('error', end); s.on('end', () => s.destroy()); }
+  frame(op, d) { if (this.dead || this.shut || this.s.destroyed) return; if (op === 8) this.shut = true; const n = d.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : (() => { const q = Buffer.alloc(10); q[0] = 128 | op; q[1] = 127; q.writeBigUInt64BE(BigInt(n), 2); return q; })(); this.s.write(Buffer.concat([h, d])); }
+  send(t) { this.frame(1, Buffer.from(t)); } close() { this.frame(8, Buffer.from([3, 232])); setTimeout(() => this.s.destroy(), 200); }
+  read() { for (;;) { const b = this.b; if (b.length < 2) return; const op = b[0] & 15, fin = b[0] & 128; let n = b[1] & 127, o = 2; if (n === 126) { if (b.length < 4) return; n = b.readUInt16BE(2); o = 4; } else if (n === 127) return this.s.destroy(); if (!(b[1] & 128) || n > 8192) return this.s.destroy(); if (b.length < o + 4 + n) return; const m = b.subarray(o, o + 4), d = Buffer.from(b.subarray(o + 4, o + 4 + n)); for (let i = 0; i < n; i++) d[i] ^= m[i & 3]; this.b = b.subarray(o + 4 + n); if (op === 8) return this.close(); if (op === 9) { this.frame(10, d); continue; } if (op === 1 || op === 0) { this.parts.push(d); if (fin) { const t = Buffer.concat(this.parts).toString(); this.parts = []; this.on.message && this.on.message(t); } } } }
+}
+srv.on('upgrade', (q, s) => {
+  s.on('error', () => {}); const m = /^\/ws\/([A-Za-z0-9]{3,10})$/.exec(q.url.split('?')[0]), k = q.headers['sec-websocket-key'], c = m && m[1].toUpperCase(); if (!m || !k || (c !== 'HUB' && !validCode(c))) return s.destroy();
+  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + createHash('sha1').update(k + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n'); s.setNoDelay(true);
+  const w = new Sock(s); let R = c === 'HUB' ? hub : rooms.get(c); if (!R) rooms.set(c, R = new Room(c, () => rooms.delete(c))); if (R.S) setTimeout(() => { if (!w.dead && !R.S.has(w)) w.close(); }, 12000); w.on.message = t => R.message(w, t); w.on.close = () => { R.close(w); if (R instanceof Room && R.phase === 'none') rooms.delete(c); };
+});
+srv.listen(PORT, () => console.log('Два Берега: http://localhost:' + PORT));
