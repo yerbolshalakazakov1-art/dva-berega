@@ -1,2 +1,2 @@
 /* Где живёт онлайн. На игровом сервере этот файл подменяется на {ws:1}, в остальных копиях здесь адрес сайта. */
-(window.DB = window.DB || {}).netcfg = { site: '' };
+(window.DB = window.DB || {}).netcfg = { site: 'https://nemlbb.onrender.com/' };
