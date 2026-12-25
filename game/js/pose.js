@@ -8,6 +8,7 @@
 
   /* Чем и как держит. k: стойка, tr: точки клинка для следа */
   const ST = {
+    arsentor: { k: 'fist', w: 1.4, tr: [[0, -.5, .1], [0, -1.15, .3]] }, bankaya: { k: 'hands', w: .9 },
     zhernov: { k: 'fist', w: 1.45, tr: [[0, -.5, .1], [0, -1.1, .3]] }, sugrob: { k: 'fist', w: 1.4, tr: [[0, -.3, .1], [0, -.75, .25]] }, kesson: { k: 'heavy', w: 1.35, tr: [[0, .4, 0], [.5, -.5, 0]] }, samovar: { k: 'fist', w: 1.15, tr: [[0, -.2, .1], [0, -.6, .1]] }, tuman: { k: 'fist', w: 1.35, tr: [[0, -.45, .1], [0, -1.15, .2]] },
     kochet: { k: 'pole', w: 1.1, tr: [[0, .9, .2], [0, 2, .3]] }, kopach: { k: 'heavy', w: 1.15, tr: [[0, .8, .3], [0, 1.35, .7]] }, volchok: { k: 'top', w: .9, tr: [[0, .3, 0], [0, .9, 0]] }, mol: { k: 'dual', w: .75, tr: [[0, 0, .3], [0, 0, 1.4]] }, shchuka: { k: 'dual', w: .8, tr: [[0, .1, .1], [0, .3, .65]] },
     zagrebnaya: { k: 'fist', w: .9, tr: [[0, -.2, 0], [0, -.6, .1]] }, luchina: { k: 'staff', w: .95 }, sych: { k: 'staff', w: 1 }, lipa: { k: 'staff', w: 1.1 }, pasechnik: { k: 'staff', w: 1 }, pryaha: { k: 'staff', w: .95 }, ostroga: { k: 'gun', w: 1 }, shutiha: { k: 'gun', w: .95 }, pustelga: { k: 'bow', w: .85 }, molniya: { k: 'hands', w: .85 }, guslyar: { k: 'gusli', w: 1.15 }
@@ -37,7 +38,7 @@
       case 'dual': aR = -.35 + s * .5 * r; aL = -.35 - s * .5 * r; fR = fL = -.85; zR = -.28; zL = .28; wx = .28; low = .05; bx += .08; break;
       case 'gusli': { const pl = sin(t * 5.2) * (moving ? .3 : 1); aR = -.62; fR = -.98 + pl * .07; zR = .1; yR = .32 + pl * .16; aL = -.66; fL = -.9; zL = -.12; yL = -.3 + sin(t * 2.6) * .06; hz += sin(t * 2.6) * .06 * q; break; }
       case 'top': zR = -.95 - .1 * br; zL = .95 + .1 * br; aR = -.25; aL = -.25; fR = fL = -.35; bx = .2 * r; bz = sin(t * 2.3) * .075 * q - cl(v.turn * .05, -.25, .25); by = 0; cy = 0; up = abs(sin(t * 3.1)) * .03; spin = 5 + 13 * r; wx = -.4; break;
-      case 'fist': if (id === 'zhernov' || id === 'sugrob' || id === 'tuman') { zR -= .1; zL += .1; bz *= 1.9; fR = -.35 - .3 * r; fL = -.35 - .3 * r; up = abs(c) * .02; } break;
+      case 'fist': if (id === 'zhernov' || id === 'sugrob' || id === 'tuman' || id === 'arsentor') { zR -= .1; zL += .1; bz *= 1.9; fR = -.35 - .3 * r; fL = -.35 - .3 * r; up = abs(c) * .02; } break;
     }
 
     /* Маленькие жесты в покое */

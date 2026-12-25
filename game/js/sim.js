@@ -146,7 +146,7 @@
       if (src) {
         if (src.type === 'hero') {
           src.lastDeal = this.t; if (t.type === 'hero') { src.dmgDone += full; t.hurtBy.set(src.id, this.t); src.aggro = this.t; src.aggroOn = t.team; }
-          if (o.skill && !o.dot) { if (this.has(src, 'chime')) this.slow(t, .15, 1); if (src.hero === 'luchina' && t.type === 'hero' && !o.burn) t.burn = { t: 3, src, dps: t.maxhp * .05 / 3 }; }
+          if (o.skill && !o.dot) { if (src.hero === 'bankaya' && t.type === 'hero' && this.t >= (src.feeT || 0)) this.fee(src, t); if (this.has(src, 'chime')) this.slow(t, .15, 1); if (src.hero === 'luchina' && t.type === 'hero' && !o.burn) t.burn = { t: 3, src, dps: t.maxhp * .05 / 3 }; }
         }
         if (t.type === 'mob' || t.type === 'boss') { t.anger = this.t; if (!t.tgt || this.byId.get(t.tgt) == null) t.tgt = src.id; }
       }
@@ -306,13 +306,12 @@
       if (u.missile) { const range = 1; this.proj({ src: u, target: t, speed: u.type === 'tower' || u.type === 'core' ? 26 : u.type === 'hero' ? 30 : 18, vis: u.missile, hit: () => { this.land(u, t); return range; } }); if (u.buffs && u.buffs.multi) { let k = 0; this.foes(u, t.x, t.z, 5.5, q => { if (q !== t && k < 2) { k++; this.proj({ src: u, target: q, speed: 30, vis: u.missile, hit: () => { this.deal(u, q, u.atk * .7, 'p', {}); return true; } }); } }); } } else this.land(u, t);
     }
     land(u, t) { // попадание обычной атаки
-      if (t.dead) return; if (t.hero === 'kesson' && t.helmOn && u.type === 'hero') { t.helmOn = false; t.helm = 9; this.fx('block', { u: t.id }); return; }
+      if (t.dead) return; if (t.hero === 'arsentor') this.rod(t); if (t.hero === 'kesson' && t.helmOn && u.type === 'hero') { t.helmOn = false; t.helm = 9; this.fx('block', { u: t.id }); return; }
       let a = u.atk, crit = false; if (u.type !== 'hero') { this.deal(u, t, a, 'p', { aa: 1 }); if (t.hero === 'samovar' && !u.missile) this.deal(t, u, 10 + t.lvl * 3, 'm', {}); if (t.hero === 'sugrob' && !u.missile) this.slow(u, .18, 1.2); return; } u.nAtk++;
       if (u.crit && this.rng() < u.crit) { a *= 1.8; crit = true; }
       if (u.hero === 'kochet' && u.nAtk % 3 === 0) { a *= 1.4; this.heal(u, u, u.maxhp * .04); this.fx('slash', { x: t.x, z: t.z, c: 'red' }); }
       if (u.hero === 'mol' && u.fresh) { a *= 1.7; crit = true; u.fresh = false; this.fx('slash', { x: t.x, z: t.z, c: 'violet' }); }
       if (u.hero === 'ostroga') { if (u.stackT === t.id) u.stack = Math.min(5, u.stack + 1); else { u.stackT = t.id; u.stack = 0; } a *= 1 + u.stack * .04; }
-      if (u.hero === 'molniya' && u.nAtk % 4 === 0) { let k = 0; const pts = [[t.x, t.z]]; this.foes(u, t.x, t.z, 6, q => { if (q !== t && k < 2) { k++; pts.push([q.x, q.z]); this.deal(u, q, 44 + u.lvl * 6.5 + u.ap * .3, 'm', {}); } }); if (k) this.fx('zap', { pts }); }
       if (u.hero === 'tuman' && (u.crackN = (u.crackN || 0) + 1) >= (u.buffs.stove ? 2 : 3)) { u.crackN = 0; const x = t.x, z = t.z, v = 24 + u.lvl * 6.5 + u.atk * .26; this.fx('crack', { x, z, r: 2.6 }); this.later(.4, () => { let k = 0; this.fx('erupt', { x, z, r: 2.6 }); this.foes(u, x, z, 2.6, q => { k++; this.deal(u, q, v, 'p', {}); }); if (k) this.heal(u, u, 14 + u.lvl * 4.5); }); }
       if (u.hero === 'volchok') { u.vst = Math.min(5, (u.vst || 0) + 1); this.buff(u, 'windup', 2.6, { asp: .06 * u.vst }, 1); }
       if (u.hero === 'pasechnik' && u.nAtk % 3 === 0) { this.deal(u, t, 26 + u.lvl * 7 + u.ap * .3, 'm', {}); this.slow(t, .2, 1); this.fx('sting', { x: t.x, z: t.z }); }
@@ -324,6 +323,10 @@
       if (u.ls) this.heal(u, u, d * u.ls); if (this.has(u, 'thunder') && u.nAtk % 4 === 0) { let k = 0; const pts = [[t.x, t.z]]; this.foes(u, t.x, t.z, 6, q => { if (q !== t && k < 3) { k++; pts.push([q.x, q.z]); this.deal(u, q, 60 + u.atk * .3, 'm', {}); } }); this.fx('zap', { pts }); }
       if (this.has(t, 'tile')) this.deal(t, u, d * .18, 'm', { dot: 1 }); if (t.hero === 'samovar' && !u.missile) this.deal(t, u, 10 + t.lvl * 3, 'm', { dot: 1 });
     }
+    /* Громоотвод: пятый удар по АрсенТОРу возвращается громом */
+    rod(t) { if (this.t < (t.rodT || 0) || (t.rod = (t.rod || 0) + 1) < 5) return; t.rod = 0; t.rodT = this.t + 3; const v = 34 + t.lvl * 8 + t.maxhp * .012; this.fx('rod', { u: t.id, x: t.x, z: t.z, r: 3.8 }); this.foes(t, t.x, t.z, 3.8, q => { this.deal(t, q, v, 'm', { dot: 1 }); this.slow(q, .25, 1); }); }
+    /* Процент: золото БанкАе и ближайшему союзнику за попадание по герою */
+    fee(u, t) { u.feeT = this.t + 2; let b = null, bd = 144; for (const h of this.heroes) if (h !== u && !h.dead && h.team === u.team) { const d = sq(h.x - u.x) + sq(h.z - u.z); if (d < bd) { bd = d; b = h; } } this.gold(u, 8, t); if (b) this.gold(b, 8, t); this.fx('fee', { x: t.x, z: t.z, u: u.id, to: b ? b.id : 0 }); }
     playerTick(u, dt) {
       const I = u.input, mv = Math.hypot(I.mx, I.mz); if (this.t - u.lastDeal > 4 && this.t - u.lastHit > 4) u.fresh = true;
       if (mv > .15) { u.path = null; this.stopRecall(u); if (!I.atk) u.order = null; if (I.atk && u.acd <= 0) { const t = this.pickAttack(u, .3); if (t && this.tryHit(u, t)) return; } if (!this.is(u, 'root')) this.walk(u, I.mx / mv, I.mz / mv, dt, Math.min(1, mv)); u.idle = 0; return; }
@@ -379,7 +382,7 @@
     }
     moveZones(dt) {
       for (let i = this.zones.length - 1; i >= 0; i--) {
-        const q = this.zones[i]; q.t += dt; let done = false; if (q.at) { q.x = q.at.x; q.z = q.at.z; }
+        const q = this.zones[i]; q.t += dt; let done = false; if (q.at) { q.x = q.at.x; q.z = q.at.z; } else if (q.vx != null) { q.x += q.vx * dt; q.z += q.vz * dt; }
         if (q.delay) { if (q.t >= q.delay) { this.foes(q.src, q.x, q.z, q.rad, q.boom); done = true; this.fx('boom', { vis: q.vis, x: q.x, z: q.z, r: q.rad, team: q.team }); } }
         else if (q.pick) { if (q.t > q.wait) { for (const h of this.heroes) if (!h.dead && h.team === q.team && h.hp < h.maxhp * .985 && sq(h.x - q.x) + sq(h.z - q.z) < q.rad * q.rad) { q.pick(h); done = true; break; } } if (q.t >= q.life) done = true; }
         else { if (q.t >= (q.wait || 0) + q.nt * q.every && q.t < (q.wait || 0) + q.life) { q.nt++; if (q.tick) this.foes(q.src, q.x, q.z, q.rad, q.tick); if (q.pal) this.pals(q.src, q.x, q.z, q.rad, q.pal); } if (q.t >= (q.wait || 0) + q.life || (q.at && q.at.dead)) done = true; if (q.own && !done && q.t > .35 && !q.src.dead && sq(q.src.x - q.x) + sq(q.src.z - q.z) < 2.6) { q.own(); done = true; } }

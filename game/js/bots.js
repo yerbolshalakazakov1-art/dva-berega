@@ -38,6 +38,7 @@
         case 'steroid': if (d < u.range + 2 && (t.hp / t.maxhp > .25 || foes.length > 1)) return s.cast(u, i); break;
         case 'execute': if (d < R && t.hp < sk.dmg(u, DB.skillRank(u, i)) * 100 / (100 + t.arm) * 1.25 + (t.maxhp - t.hp) * .2) return s.cast(u, i, { t }); break;
         case 'kite': if (d < u.range * .6 || d < u.range) { const a = Math.atan2(u.x - t.x, u.z - t.z) + (s.rng() < .5 ? 1 : -1) * (d < u.range * .55 ? .3 : 1.3); return s.cast(u, i, { dx: Math.sin(a), dz: Math.cos(a) }); } break;
+        case 'lock': if (d < R && t.type === 'hero' && (!sk.ult || (t.chg || 0) > s.t || t.hp < sk.dmg(u, DB.skillRank(u, i)) * .7)) return s.cast(u, i, { t }); break;
         case 'heal': if (pals.some(p => p.hp / p.maxhp < .75 && dist(p, u) < (sk.radius || 6))) return s.cast(u, i); break;
         case 'bigheal': if (foes.length >= 1 && pals.filter(p => p.hp / p.maxhp < .55 && dist(p, u) < sk.radius + 2).length >= (foes.length > 1 ? 1 : 2)) return s.cast(u, i, { x: u.x, z: u.z }); break;
       }
