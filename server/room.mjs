@@ -1,6 +1,6 @@
 // Два Берега: сервер комнат. Не считает бой, а собирает команды игроков и раздаёт их всем одинаковыми тактами.
 // Не зависит от площадки: ему нужны только сокеты с send() и close(). Работает в Node и в Cloudflare Workers.
-export const PROTO = 1, TURN = 1000 / 30, MODES = { full: 10, brawl: 10, duel: 2 };
+export const PROTO = 2, TURN = 1000 / 30, MODES = { full: 10, brawl: 10, duel: 2 };
 const OPS = new Set(['i', 'm', 'a', 's', 'c', 'f', 'b', 'buy', 'sell', 'e', 'o', 'auto']), AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const validCode = c => /^[A-Z0-9]{4,10}$/.test(c);
 export const newCode = n => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => AB[x % AB.length]).join(''); };
