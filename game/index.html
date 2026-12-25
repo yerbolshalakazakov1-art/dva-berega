@@ -5,13 +5,14 @@
 <title>Два Берега</title>
 <meta name="claude:search" content="Два Берега: браузерная 3D-игра в жанре MOBA, 5 на 5 с ботами. Игрок выбирает одного из 23 героя, ведёт гребцов по линиям, гасит маяки и разбивает вражеский колокол. Режимы: большая карта, одна тропа, один на один, тренировка. Облики, задания дня, уровни, река с приливом, босс Старый Сом, лавка предметов. Мультяшный лоу-поли, управление с клавиатуры, мышью или касанием.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Два Берега"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 
 <div id="menu" hidden>
-  <header id="mt"><h1>Два Берега</h1><button id="mlv" data-tab="me" aria-label="Профиль"></button><div id="coins" title="Монеты"></div><div id="mh"><button class="sq" id="mhelp" data-ic="keyboard" aria-label="Как играть"></button><button class="sq" id="msnd" aria-label="Звук"></button><button class="sq" id="mset" data-ic="gear" aria-label="Настройки"></button></div></header>
+  <header id="mt"><h1>Два Берега</h1><button id="mlv" data-tab="me" aria-label="Профиль"></button><div id="coins" title="Монеты"></div><div id="mh"><button class="sq" id="mhelp" data-ic="keyboard" aria-label="Как играть"></button><button class="sq" id="mfs" hidden></button><button class="sq" id="msnd" aria-label="Звук"></button><button class="sq" id="mset" data-ic="gear" aria-label="Настройки"></button></div></header>
   <nav id="nav" aria-label="Разделы"></nav>
   <section id="pl" class="mp"></section>
   <div id="mhero" aria-live="polite"></div>
@@ -27,7 +28,7 @@
   <canvas id="mini" width="352" height="216"></canvas>
   <div id="ping"><button data-c="attack" data-ic="flag" aria-label="Вперёд"><span>Вперёд</span></button><button data-c="back" data-ic="shield" aria-label="Назад"><span>Назад</span></button><button data-c="gather" data-ic="users-three" aria-label="Ко мне"><span>Ко мне</span></button></div>
   <div id="top"><div class="t" id="ta"></div><div id="sc"><b id="sa">0</b><div><span id="clock">0:00</span><small id="tide" data-ic="waves"><span id="tidet"></span></small></div><b id="sb">0</b></div><div class="t" id="tb"></div></div>
-  <div id="sys"><div id="lag" data-ic="wifi-high" title="Задержка сети, мс" hidden><span></span></div><button class="sq" id="bscore" data-ic="trophy" aria-label="Таблица"></button><button class="sq" id="bsnd" aria-label="Звук"></button><button class="sq" id="bpause" data-ic="pause" aria-label="Пауза"></button></div>
+  <div id="sys"><div id="lag" data-ic="wifi-high" title="Задержка сети, мс" hidden><span></span></div><button class="sq" id="bscore" data-ic="trophy" aria-label="Таблица"></button><button class="sq" id="bfs" hidden></button><button class="sq" id="bsnd" aria-label="Звук"></button><button class="sq" id="bpause" data-ic="pause" aria-label="Пауза"></button></div>
   <div id="feed"></div>
   <div id="dead" hidden><p>Вернёшься в бой через</p><div class="big" id="deadt">0</div></div>
   <div id="say" aria-live="polite"></div>
