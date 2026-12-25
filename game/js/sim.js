@@ -151,7 +151,6 @@
         if (t.type === 'mob' || t.type === 'boss') { t.anger = this.t; if (!t.tgt || this.byId.get(t.tgt) == null) t.tgt = src.id; }
       }
       if (t.type === 'hero' && t.recall) this.stopRecall(t);
-      if (t.hero === 'tuman' && t.hp > 0 && t.hp < t.maxhp * .33 && !(t.breath > this.t)) { t.breath = this.t + 45; this.shield(t, t.maxhp * .18, 5); this.fx('shield', { u: t.id, c: 'steam', t: 5 }); }
       if (t.hp <= 0) this.kill(t, src); return full;
     }
     heal(src, t, v) { if (t.dead) return; v *= 1 + (src && src.hpow || 0); const k = Math.min(v, t.maxhp - t.hp); if (k <= 0) return; t.hp += k; if (src && src.healDone != null) src.healDone += k; if (k > 8) this.ev.push({ e: 'heal', u: t.id, amt: k }); }
@@ -313,7 +312,8 @@
       if (u.hero === 'kochet' && u.nAtk % 3 === 0) { a *= 1.4; this.heal(u, u, u.maxhp * .04); this.fx('slash', { x: t.x, z: t.z, c: 'red' }); }
       if (u.hero === 'mol' && u.fresh) { a *= 1.7; crit = true; u.fresh = false; this.fx('slash', { x: t.x, z: t.z, c: 'violet' }); }
       if (u.hero === 'ostroga') { if (u.stackT === t.id) u.stack = Math.min(5, u.stack + 1); else { u.stackT = t.id; u.stack = 0; } a *= 1 + u.stack * .04; }
-      if (u.hero === 'molniya' && u.nAtk % 4 === 0) { let k = 0; const pts = [[t.x, t.z]]; this.foes(u, t.x, t.z, 6, q => { if (q !== t && k < 2) { k++; pts.push([q.x, q.z]); this.deal(u, q, 40 + u.lvl * 6 + u.ap * .3, 'm', {}); } }); if (k) this.fx('zap', { pts }); }
+      if (u.hero === 'molniya' && u.nAtk % 4 === 0) { let k = 0; const pts = [[t.x, t.z]]; this.foes(u, t.x, t.z, 6, q => { if (q !== t && k < 2) { k++; pts.push([q.x, q.z]); this.deal(u, q, 44 + u.lvl * 6.5 + u.ap * .3, 'm', {}); } }); if (k) this.fx('zap', { pts }); }
+      if (u.hero === 'tuman' && (u.crackN = (u.crackN || 0) + 1) >= (u.buffs.stove ? 2 : 3)) { u.crackN = 0; const x = t.x, z = t.z, v = 24 + u.lvl * 6.5 + u.atk * .26; this.fx('crack', { x, z, r: 2.6 }); this.later(.4, () => { let k = 0; this.fx('erupt', { x, z, r: 2.6 }); this.foes(u, x, z, 2.6, q => { k++; this.deal(u, q, v, 'p', {}); }); if (k) this.heal(u, u, 14 + u.lvl * 4.5); }); }
       if (u.hero === 'volchok') { u.vst = Math.min(5, (u.vst || 0) + 1); this.buff(u, 'windup', 2.6, { asp: .06 * u.vst }, 1); }
       if (u.hero === 'pasechnik' && u.nAtk % 3 === 0) { this.deal(u, t, 26 + u.lvl * 7 + u.ap * .3, 'm', {}); this.slow(t, .2, 1); this.fx('sting', { x: t.x, z: t.z }); }
       if (u.hero === 'shutiha' && u.nAtk % 4 === 0) { this.fx('salute', { x: t.x, z: t.z, r: 2.8 }); this.foes(u, t.x, t.z, 2.8, q => { if (q !== t) this.deal(u, q, u.atk * .55, 'p', {}); }); }
@@ -379,10 +379,10 @@
     }
     moveZones(dt) {
       for (let i = this.zones.length - 1; i >= 0; i--) {
-        const q = this.zones[i]; q.t += dt; let done = false;
+        const q = this.zones[i]; q.t += dt; let done = false; if (q.at) { q.x = q.at.x; q.z = q.at.z; }
         if (q.delay) { if (q.t >= q.delay) { this.foes(q.src, q.x, q.z, q.rad, q.boom); done = true; this.fx('boom', { vis: q.vis, x: q.x, z: q.z, r: q.rad, team: q.team }); } }
         else if (q.pick) { if (q.t > q.wait) { for (const h of this.heroes) if (!h.dead && h.team === q.team && h.hp < h.maxhp * .985 && sq(h.x - q.x) + sq(h.z - q.z) < q.rad * q.rad) { q.pick(h); done = true; break; } } if (q.t >= q.life) done = true; }
-        else { if (q.t >= (q.wait || 0) + q.nt * q.every && q.t < (q.wait || 0) + q.life) { q.nt++; if (q.tick) this.foes(q.src, q.x, q.z, q.rad, q.tick); if (q.pal) this.pals(q.src, q.x, q.z, q.rad, q.pal); } if (q.t >= (q.wait || 0) + q.life) done = true; }
+        else { if (q.t >= (q.wait || 0) + q.nt * q.every && q.t < (q.wait || 0) + q.life) { q.nt++; if (q.tick) this.foes(q.src, q.x, q.z, q.rad, q.tick); if (q.pal) this.pals(q.src, q.x, q.z, q.rad, q.pal); } if (q.t >= (q.wait || 0) + q.life || (q.at && q.at.dead)) done = true; if (q.own && !done && q.t > .35 && !q.src.dead && sq(q.src.x - q.x) + sq(q.src.z - q.z) < 2.6) { q.own(); done = true; } }
         if (done) { this.zones.splice(i, 1); this.say('zend', { id: q.id }); }
       }
       for (let i = this.lines.length - 1; i >= 0; i--) { const q = this.lines[i]; q.t += dt; if (q.t >= q.delay) { for (const t of this.units.slice()) { if (t.dead || t.team === q.team || t.type === 'tower' || t.type === 'core' || this.untouch(t)) continue; const x = t.x - q.x, z = t.z - q.z, a = x * q.dx + z * q.dz, b = Math.abs(-x * q.dz + z * q.dx); if (a > -1 && a < q.len + t.r && b < q.wid / 2 + t.r) q.hit(t); } this.lines.splice(i, 1); this.fx(q.vis === 'zip' ? 'zipped' : q.vis === 'rocks' ? 'rocks' : 'beam', { x: q.x, z: q.z, dx: q.dx, dz: q.dz, len: q.len, wid: q.wid }); this.say('zend', { id: q.id }); } }

@@ -152,29 +152,29 @@
 
   hero('molniya', {
     name: 'Молния', role: 'Маг', pos: ['mid', 'bot'], line: 'Молния до ворота, заряд до предела. Расстёгивает даже землю.', color: '#7fe3ff', diff: 2,
-    b: { hp: 1120, hpL: 103, mp: 560, mpL: 58, atk: 54, atkL: 3.2, arm: 20, armL: 2, mr: 22, mrL: 1.7, as: .84, range: 8.8, ms: 7 }, r: .78, missile: 'volt',
+    b: { hp: 1120, hpL: 103, mp: 560, mpL: 58, atk: 56, atkL: 3.3, arm: 20, armL: 2, mr: 22, mrL: 1.7, as: .84, range: 8.8, ms: 7 }, r: .78, missile: 'volt',
     passive: { name: 'Статика', icon: 'lightning', text: 'Каждая четвёртая атака перескакивает ещё на двух врагов рядом.' },
     skills: [
-      { name: 'Разряд', icon: 'lightning-a', aim: 'dir', range: 14, width: 1, cd: [6, 5.7, 5.4, 5.1, 4.8], mp: 50, ct: .18, dmg: D(170, 60, 0, .7), kind: 'm', ai: 'shot', text: (u, r, d) => `Молния летит с ладоней и пробивает всех насквозь: ${d} урона.`,
+      { name: 'Разряд', icon: 'lightning-a', aim: 'dir', range: 14, width: 1, cd: [6, 5.7, 5.4, 5.1, 4.8], mp: 50, ct: .18, dmg: D(185, 65, 0, .74), kind: 'm', ai: 'shot', text: (u, r, d) => `Молния летит с ладоней и пробивает всех насквозь: ${d} урона.`,
         cast(s, u, a, r) { s.proj({ src: u, dx: a.dx, dz: a.dz, speed: 34, range: 14, rad: 1, pierce: 1, vis: 'bolt', hit: t => s.deal(u, t, this.dmg(u, r), 'm', { skill: 1 }) }); } },
-      { name: 'Расстёжка', icon: 'arrows-out-line-horizontal', aim: 'dir', range: 11, width: 2.6, cd: [10, 9.5, 9, 8.5, 8], mp: 65, ct: .1, dmg: D(140, 48, 0, .55), kind: 'm', ai: 'shot', text: (u, r, d) => `Расстёгивает землю, как молнию на кофте: ${d} урона и оглушение на 0,8 секунды.`,
+      { name: 'Расстёжка', icon: 'arrows-out-line-horizontal', aim: 'dir', range: 11, width: 2.6, cd: [10, 9.5, 9, 8.5, 8], mp: 65, ct: .1, dmg: D(152, 52, 0, .59), kind: 'm', ai: 'shot', text: (u, r, d) => `Расстёгивает землю, как молнию на кофте: ${d} урона и оглушение на 0,8 секунды.`,
         cast(s, u, a, r) { s.line({ src: u, x: u.x, z: u.z, dx: a.dx, dz: a.dz, len: 11, wid: 2.6, delay: .5, vis: 'zip', hit: t => { s.deal(u, t, this.dmg(u, r), 'm', { skill: 1 }); s.stun(t, .8); } }); } },
-      { name: 'Гроза', icon: 'cloud-lightning', aim: 'point', range: 13, radius: 5.4, cd: [40, 36, 32], mp: 110, ct: .2, ult: 1, dmg: D(115, 50, 0, .34), kind: 'm', ai: 'big', text: (u, r, d) => `Собирает над врагами тучу: 6 ударов молнии по ${d} урона, замедление на 25%.`,
+      { name: 'Гроза', icon: 'cloud-lightning', aim: 'point', range: 13, radius: 5.4, cd: [40, 36, 32], mp: 110, ct: .2, ult: 1, dmg: D(125, 54, 0, .36), kind: 'm', ai: 'big', text: (u, r, d) => `Собирает над врагами тучу: 6 ударов молнии по ${d} урона, замедление на 25%.`,
         cast(s, u, a, r) { s.zone({ src: u, x: a.x, z: a.z, rad: 5.4, wait: .35, life: 2.1, every: .35, vis: 'storm', tick: t => { s.deal(u, t, this.dmg(u, r), 'm', { skill: 1 }); s.slow(t, .25, .6); s.fx('strike', { x: t.x, z: t.z }); } }); } }
     ]
   });
 
   hero('tuman', {
-    name: 'Туман', role: 'Боец', pos: ['jungle', 'top'], line: 'Серое худи, спокойный взгляд. В дымке слышны только шаги.', color: '#aab6c4', diff: 2,
-    b: { hp: 1330, hpL: 136, mp: 380, mpL: 36, atk: 76, atkL: 6, arm: 24, armL: 2.6, mr: 22, mrL: 1.8, as: .88, range: 2.6, ms: 7.2 }, r: .88,
-    passive: { name: 'Второе дыхание', icon: 'heartbeat', text: 'Когда здоровья меньше трети, получает щит на 18% максимального здоровья. Раз в 45 секунд.' },
+    name: 'Туман', role: 'Боец', pos: ['jungle', 'top'], line: 'Плеснули на раскалённые камни, и поднялся Туман. Под худи до сих пор жар.', color: '#f0824a', diff: 2,
+    b: { hp: 1330, hpL: 136, mp: 380, mpL: 36, atk: 77, atkL: 6.1, arm: 24, armL: 2.6, mr: 22, mrL: 1.8, as: .88, range: 2.7, ms: 7.1 }, r: .98,
+    passive: { name: 'Жар под ногами', icon: 'fire-simple', text: 'Каждая третья атака раскалывает землю. Через миг из трещины бьёт жар: ранит всех рядом и лечит Тумана.' },
     skills: [
-      { name: 'Из дымки', icon: 'wind', aim: 'dir', range: 7.5, width: 1.9, cd: [8.5, 8, 7.5, 7, 6.5], mp: 40, ct: 0, dmg: D(145, 52, .65), kind: 'p', ai: 'dashin', text: (u, r, d) => `Проскальзывает вперёд, задевая всех на пути: ${d} урона и замедление на 25%.`,
-        cast(s, u, a, r) { s.fx('puff', { x: u.x, z: u.z, c: 'steam' }); s.dash(u, a.dx, a.dz, 7.5, 26, { r: 1.9, hit: t => { s.deal(u, t, this.dmg(u, r), 'p', { skill: 1 }); s.slow(t, .25, 1.2); } }); } },
-      { name: 'Капюшон', icon: 'hoodie', aim: 'self', radius: 4, cd: [12, 11.4, 10.8, 10.2, 9.6], mp: 50, ct: 0, ai: 'shield', text: (u, r) => `Натягивает капюшон: 1,8 секунды невидимости и бег +30%. Следующая атака сильнее на ${n(70 + 35 * (r - 1) + .5 * u.atk)}.`,
-        cast(s, u, a, r) { s.fx('puff', { x: u.x, z: u.z, c: 'steam' }); s.status(u, 'invis', 1.8); s.buff(u, 'hood', 1.8, { ms: .3 }); u.empower = 70 + 35 * (r - 1) + .5 * u.atk; } },
-      { name: 'Густой туман', icon: 'cloud-fog', aim: 'self', radius: 6.5, cd: [44, 40, 36], mp: 90, ct: .2, ult: 1, dmg: D(52, 26, .2), kind: 'm', ai: 'steroid', text: (u, r, d) => `Туман на 5 секунд: враги внутри получают ${d} урона каждые полсекунды и замедлены на 35%. Атака Тумана +25%, вампиризм +15%.`,
-        cast(s, u, a, r) { s.buff(u, 'fog', 5, { atkp: .25, ls: .15 }); s.zone({ src: u, x: u.x, z: u.z, rad: 6.5, life: 5, every: .5, vis: 'fog', tick: t => { s.deal(u, t, this.dmg(u, r), 'm', { skill: 1, dot: 1 }); s.slow(t, .35, .7); } }); } }
+      { name: 'Камень с жару', icon: 'shooting-star', aim: 'dir', range: 10.5, width: 1.1, cd: [9, 8.5, 8, 7.5, 7], mp: 45, ct: .16, dmg: D(150, 54, .6), kind: 'p', ai: 'shot', text: (u, r, d) => `Катит раскалённый камень сквозь врагов: ${d} урона. Камень остаётся лежать 3 секунды, жжёт и замедляет на 25%. Подбери его, и перезарядка сократится на 40%.`,
+        cast(s, u, a, r) { const d = this.dmg(u, r); s.proj({ src: u, dx: a.dx, dz: a.dz, speed: 25, range: 10.5, rad: 1.1, pierce: 1, vis: 'lava', hit: t => { s.deal(u, t, d, 'p', { skill: 1 }); }, end: p => { const o = { x: p.x, z: p.z }; DB.map.clampWalk(o, .8); s.zone({ src: u, x: o.x, z: o.z, rad: 2.4, life: 3, every: .5, vis: 'embers', tick: t => { s.deal(u, t, d * .1, 'p', { skill: 1, dot: 1 }); s.slow(t, .25, .7); }, own: () => { u.cds[0] *= .6; s.fx('regrab', { u: u.id, x: o.x, z: o.z }); } }); } }); } },
+      { name: 'Прыжок с пара', icon: 'arrow-fat-lines-down', aim: 'point', range: 8, radius: 3.3, cd: [12, 11.3, 10.6, 9.9, 9.2], mp: 55, ct: 0, dmg: D(130, 47, .5), kind: 'p', ai: 'dashin', text: (u, r, d) => `Взлетает на струе пара и падает всем весом: ${d} урона вокруг, земля трескается, враги замедлены на 40%.`,
+        cast(s, u, a, r) { s.fx('jet', { x: u.x, z: u.z }); s.dash(u, a.dx, a.dz, Math.max(1, Math.hypot(a.x - u.x, a.z - u.z)), 19, { hop: 1.7, end: () => { s.fx('quake', { x: u.x, z: u.z, r: 3.3 }); s.foes(u, u.x, u.z, 3.3, t => { s.deal(u, t, this.dmg(u, r), 'p', { skill: 1 }); s.slow(t, .4, 1.5); }); } }); } },
+      { name: 'Каменка', icon: 'campfire', aim: 'self', radius: 4.4, cd: [44, 40, 36], mp: 90, ct: .2, ult: 1, dmg: D(42, 19, .14), kind: 'p', ai: 'steroid', text: (u, r, d) => `6 секунд раскалён докрасна: жар идёт вместе с ним и наносит ${d} урона каждые полсекунды. Атаки чаще на 30%, вампиризм +20%, а земля трескается уже от каждой второй атаки.`,
+        cast(s, u, a, r) { s.fx('quake', { x: u.x, z: u.z, r: 4.4 }); s.buff(u, 'stove', 6, { asp: .3, ls: .2 }); s.zone({ src: u, at: u, x: u.x, z: u.z, rad: 4.4, life: 6, every: .5, vis: 'stove', tick: t => { s.deal(u, t, this.dmg(u, r), 'p', { skill: 1, dot: 1 }); } }); } }
     ]
   });
 

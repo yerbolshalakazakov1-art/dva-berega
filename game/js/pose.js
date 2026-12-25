@@ -8,7 +8,7 @@
 
   /* Чем и как держит. k: стойка, tr: точки клинка для следа */
   const ST = {
-    zhernov: { k: 'fist', w: 1.45, tr: [[0, -.5, .1], [0, -1.1, .3]] }, sugrob: { k: 'fist', w: 1.4, tr: [[0, -.3, .1], [0, -.75, .25]] }, kesson: { k: 'heavy', w: 1.35, tr: [[0, .4, 0], [.5, -.5, 0]] }, samovar: { k: 'fist', w: 1.15, tr: [[0, -.2, .1], [0, -.6, .1]] }, tuman: { k: 'fist', w: .95, tr: [[0, -.2, 0], [0, -.6, .1]] },
+    zhernov: { k: 'fist', w: 1.45, tr: [[0, -.5, .1], [0, -1.1, .3]] }, sugrob: { k: 'fist', w: 1.4, tr: [[0, -.3, .1], [0, -.75, .25]] }, kesson: { k: 'heavy', w: 1.35, tr: [[0, .4, 0], [.5, -.5, 0]] }, samovar: { k: 'fist', w: 1.15, tr: [[0, -.2, .1], [0, -.6, .1]] }, tuman: { k: 'fist', w: 1.35, tr: [[0, -.45, .1], [0, -1.15, .2]] },
     kochet: { k: 'pole', w: 1.1, tr: [[0, .9, .2], [0, 2, .3]] }, kopach: { k: 'heavy', w: 1.15, tr: [[0, .8, .3], [0, 1.35, .7]] }, volchok: { k: 'top', w: .9, tr: [[0, .3, 0], [0, .9, 0]] }, mol: { k: 'dual', w: .75, tr: [[0, 0, .3], [0, 0, 1.4]] }, shchuka: { k: 'dual', w: .8, tr: [[0, .1, .1], [0, .3, .65]] },
     zagrebnaya: { k: 'fist', w: .9, tr: [[0, -.2, 0], [0, -.6, .1]] }, luchina: { k: 'staff', w: .95 }, sych: { k: 'staff', w: 1 }, lipa: { k: 'staff', w: 1.1 }, pasechnik: { k: 'staff', w: 1 }, pryaha: { k: 'staff', w: .95 }, ostroga: { k: 'gun', w: 1 }, shutiha: { k: 'gun', w: .95 }, pustelga: { k: 'bow', w: .85 }, molniya: { k: 'hands', w: .85 }, guslyar: { k: 'gusli', w: 1.15 }
   };
@@ -37,7 +37,7 @@
       case 'dual': aR = -.35 + s * .5 * r; aL = -.35 - s * .5 * r; fR = fL = -.85; zR = -.28; zL = .28; wx = .28; low = .05; bx += .08; break;
       case 'gusli': { const pl = sin(t * 5.2) * (moving ? .3 : 1); aR = -.62; fR = -.98 + pl * .07; zR = .1; yR = .32 + pl * .16; aL = -.66; fL = -.9; zL = -.12; yL = -.3 + sin(t * 2.6) * .06; hz += sin(t * 2.6) * .06 * q; break; }
       case 'top': zR = -.95 - .1 * br; zL = .95 + .1 * br; aR = -.25; aL = -.25; fR = fL = -.35; bx = .2 * r; bz = sin(t * 2.3) * .075 * q - cl(v.turn * .05, -.25, .25); by = 0; cy = 0; up = abs(sin(t * 3.1)) * .03; spin = 5 + 13 * r; wx = -.4; break;
-      case 'fist': if (id === 'zhernov' || id === 'sugrob') { zR -= .1; zL += .1; bz *= 1.9; fR = -.35 - .3 * r; fL = -.35 - .3 * r; up = abs(c) * .02; } break;
+      case 'fist': if (id === 'zhernov' || id === 'sugrob' || id === 'tuman') { zR -= .1; zL += .1; bz *= 1.9; fR = -.35 - .3 * r; fL = -.35 - .3 * r; up = abs(c) * .02; } break;
     }
 
     /* Маленькие жесты в покое */
@@ -97,12 +97,12 @@
     if (J.top) { v.sw2 = lerp(v.sw2 || 0, spin + (v.sp >= 0 ? 34 : 0), Math.min(1, dt * 6)); J.top.rotation.y += v.sw2 * dt; } if (J.wheel) J.wheel.rotation.z -= dt * (mv * .75 + .25 + (v.sp >= 0 ? 24 : 0)); if (J.bees) J.bees.rotation.y += dt * (1.6 + 2.4 * r);
     if (J.wingL) { const f = v.lag, w = sin(t * (2 + 15 * f + (v.at >= 0 || v.ct >= 0 ? 9 : 0))) * (.2 + .34 * f); J.wingL.rotation.set(0, .5 + w + f * .3, w * .15); J.wingR.rotation.set(0, -.5 - w - f * .3, -w * .15); }
     if (J.jaw) J.jaw.rotation.x = .06 + (br + 1) * .03 + (v.at >= 0 || v.ct >= 0 ? .42 * abs(sin(Math.max(v.at, v.ct) * 11)) : 0);
-    if (J.eyes) { v.bl = (v.bl == null ? Math.random() * 3 : v.bl) - dt; if (v.bl < -.13) v.bl = Math.random() < .2 ? .16 : 1.8 + Math.random() * 3.4; const sq = v.stn > .4 || (v.em && v.em.k === 'ha') || v.hx > .35; J.eyes.scale.y = v.bl < 0 ? .1 : sq ? .3 : 1; }
+    if (J.eyes || J.lids) { v.bl = (v.bl == null ? Math.random() * 3 : v.bl) - dt; if (v.bl < -.13) v.bl = Math.random() < .2 ? .16 : 1.8 + Math.random() * 3.4; const sq = v.stn > .4 || (v.em && v.em.k === 'ha') || v.hx > .35; if (J.eyes) J.eyes.scale.y = v.bl < 0 ? .1 : sq ? .3 : 1; else J.lids.rotation.x = v.bl < 0 ? 1.5 : sq ? 1.1 : 0; }
     sway(v, dt, cl(mv * .1, 0, 1) * 1.15 + (u.dash ? .8 : 0) - cl((B.position.y - (v.py == null ? B.position.y : v.py)) / Math.max(dt, .004) * .16, -.6, .6) + sin(t * 2.3) * .045 + bx * .4, -v.turn * .1 + s * .1 * r + sin(t * 1.7) * .03); v.py = B.position.y;
   };
 
   /* Смерть: оседает на колени и валится набок либо падает навзничь */
-  DB.deathPose = function (v, a) { const J = v.J, k = E.heavy(cl(a / .34, 0, 1)), k2 = E.leave(cl((a - .2) / .3, 0, 1)); if (!J.body) return 0; const alt = (v.dv || 0) % 2; if (J.shinL) { J.shinL.rotation.x = 1.5 * k * (1 - k2 * .7); J.shinR.rotation.x = 1.2 * k * (1 - k2 * .5); J.legL.rotation.x = -.5 * k; J.legR.rotation.x = -.2 * k; } if (J.head) J.head.rotation.x = (alt ? .5 : -.45) * k; if (J.armR) { J.armR.rotation.set(-.6 * k2, 0, -1.2 * k); J.armL.rotation.set(-.6 * k2, 0, 1.2 * k); if (J.foreR) { J.foreR.rotation.x = -.5; J.foreL.rotation.x = -.4; } } if (J.eyes) J.eyes.scale.y = .1; return k2; };
+  DB.deathPose = function (v, a) { const J = v.J, k = E.heavy(cl(a / .34, 0, 1)), k2 = E.leave(cl((a - .2) / .3, 0, 1)); if (!J.body) return 0; const alt = (v.dv || 0) % 2; if (J.shinL) { J.shinL.rotation.x = 1.5 * k * (1 - k2 * .7); J.shinR.rotation.x = 1.2 * k * (1 - k2 * .5); J.legL.rotation.x = -.5 * k; J.legR.rotation.x = -.2 * k; } if (J.head) J.head.rotation.x = (alt ? .5 : -.45) * k; if (J.armR) { J.armR.rotation.set(-.6 * k2, 0, -1.2 * k); J.armL.rotation.set(-.6 * k2, 0, 1.2 * k); if (J.foreR) { J.foreR.rotation.x = -.5; J.foreL.rotation.x = -.4; } } if (J.eyes) J.eyes.scale.y = .1; else if (J.lids) J.lids.rotation.x = 1.5; return k2; };
 
   /* Гребцы, лесные жители, Сом */
   DB.creepPose = function (V, v, u, dt, mv) {

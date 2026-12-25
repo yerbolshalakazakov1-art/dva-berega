@@ -2,7 +2,7 @@
    а сам бой каждый считает у себя: одинаковые команды и одинаковая математика дают одинаковый бой. */
 (function (root) {
   'use strict';
-  const DB = root.DB, PT = 1000 / 30, TURN = PT, PROTO = 1, now = () => performance.now(), cl = (x, a, b) => x < a ? a : x > b ? b : x, r2 = x => x == null ? null : Math.round(x * 100) / 100;
+  const DB = root.DB, PT = 1000 / 30, TURN = PT, PROTO = 2, now = () => performance.now(), cl = (x, a, b) => x < a ? a : x > b ? b : x, r2 = x => x == null ? null : Math.round(x * 100) / 100;
   const AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => AB[x % AB.length]).join('');
 
   class Net {

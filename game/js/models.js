@@ -7,7 +7,7 @@
   let SKIN = null, HI = false; const CFG = { hi: true };
 
   /* p(геометрия, цвет, [позиция], [поворот], масштаб, цвет сверху). Цвет может нести материал: '#c9753c|m' */
-  const MT = { m: 1, w: 2, s: 3, k: 4, f: 5, h: 6, g: 7, o: 8, a: 9, r: 10, l: 11, j: 12 };
+  const MT = { m: 1, w: 2, s: 3, k: 4, f: 5, h: 6, g: 7, o: 8, a: 9, r: 10, l: 11, j: 12, e: 13, t: 14, q: 15, v: 16, z: 17 }, LIT = m => m === 7 || m > 14;
   const tint = c => { if (!c || !SKIN) return c; const i = c.indexOf('|'), h = i < 0 ? c : c.slice(0, i), q = SKIN[h]; return q ? (q.indexOf('|') < 0 && i >= 0 ? q + c.slice(i) : q) : c; };
   const p = (g, c, pos, rot, scl, top) => ({ g, c: tint(c), pos: pos || [0, 0, 0], rot: rot || [0, 0, 0], scl: scl == null ? [1, 1, 1] : typeof scl === 'number' ? [scl, scl, scl] : scl, top: tint(top) });
   const hexOf = c => { const i = c.indexOf('|'); return i < 0 ? c : c.slice(0, i); }, matOf = c => { const i = c.indexOf('|'); return i < 0 ? 0 : MT[c[i + 1]] || 0; };
@@ -17,10 +17,24 @@
     if (o.scl[0] * o.scl[1] * o.scl[2] < 0) for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) { let t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; t = N[i + 3 + k]; N[i + 3 + k] = N[i + 6 + k]; N[i + 6 + k] = t; }
     const C = new Float32Array(n * 3), M = new Float32Array(n).fill(glow ? 7 : matOf(o.c)); c1.set(hexOf(o.c)); c2.set(hexOf(o.top || o.c)); let lo = 1e9, hi = -1e9; for (let j = 1; j < P.length; j += 3) { if (P[j] < lo) lo = P[j]; if (P[j] > hi) hi = P[j]; } const h = hi - lo || 1;
     for (let j = 0; j < n; j++) { const t = (P[j * 3 + 1] - lo) / h, sh = o.top || glow ? 1 : .84 + .16 * t; C[j * 3] = (c1.r + (c2.r - c1.r) * t) * sh; C[j * 3 + 1] = (c1.g + (c2.g - c1.g) * t) * sh; C[j * 3 + 2] = (c1.b + (c2.b - c1.b) * t) * sh; }
-    return { P, N, C, M, n };
+    return { P, N, C, M, n, E: new Float32Array(n) };
   }
   const join = (L, k, w) => { let n = 0; for (const q of L) n += q[k].length; const A = new Float32Array(n); n = 0; for (const q of L) { A.set(q[k], n); n += q[k].length; } return new T.BufferAttribute(A, w); };
   function merge(list) { const L = list.map(o => solid(o)), G = new T.BufferGeometry(); G.setAttribute('position', join(L, 'P', 3)); G.setAttribute('normal', join(L, 'N', 3)); G.setAttribute('color', join(L, 'C', 3)); G.setAttribute('mt', join(L, 'M', 1)); return G; }
+
+  /* Лепная фигура: разворачиваем сетку из mesh-data.js. Точки, нормали, номер краски и её оттенок, материал, жар, кости */
+  const MC = {}; function sculpt(id, lod) {
+    const key = id + lod; if (MC[key]) return MC[key]; const M = DB.MESH[id][lod], s = root.atob(M.d), n = M.v, b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), R = b.subarray(9 * n, 10 * n), K = new Float32Array(n * 3), X = new Uint32Array(M.t * 3);
+    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = (b[k * n + i] | b[(k + 3) * n + i] << 8) / 65535 * M.s + M.lo[k]; K[i * 3 + k] = b[(10 + k) * n + i] / 128; } const y = b[7 * n + i]; let u = (b[6 * n + i] | (y & 15) << 8) / 4095 * 2 - 1, v = (y >> 4 | b[8 * n + i] << 4) / 4095 * 2 - 1; const w = 1 - Math.abs(u) - Math.abs(v); if (w < 0) { const a = (1 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (1 - Math.abs(u)) * (v < 0 ? -1 : 1); u = a; } const l = Math.hypot(u, v, w) || 1; N[i * 3] = u / l; N[i * 3 + 1] = v / l; N[i * 3 + 2] = w / l; }
+    for (let i = 0, o = 17 * n, k = 0; i < X.length; i++) { let v = 0, h = 0, c; do { c = b[o++]; v |= (c & 127) << h; h += 7; } while (c > 127); X[i] = v ? k - v : k++; }
+    return MC[key] = { n, P, N, R, K, X, mt: b.subarray(13 * n, 14 * n), gl: b.subarray(14 * n, 15 * n), bi: b.subarray(15 * n, 16 * n), w: b.subarray(16 * n, 17 * n), pr: M.pr, hx: M.hx };
+  }
+  function carve(id, lod, ix, dark) { // сетка для bake: краски с учётом облика, кости по именам; dark: контур, без светящихся мест
+    const S = sculpt(id, lod), n = S.n, C = new Float32Array(n * 3), I = new Float32Array(n * 4), W = new Float32Array(n * 4), E = new Float32Array(n), H = S.hx.map(h => new T.Color(hexOf(tint(h)))), B = S.pr.map(q => q.map(b => ix[b]));
+    for (let i = 0; i < n; i++) { const h = H[S.R[i]], b = B[S.bi[i]], w = S.w[i] / 255; C[i * 3] = h.r * S.K[i * 3]; C[i * 3 + 1] = h.g * S.K[i * 3 + 1]; C[i * 3 + 2] = h.b * S.K[i * 3 + 2]; I[i * 4] = b[0]; I[i * 4 + 1] = b[1]; W[i * 4] = 1 - w; W[i * 4 + 1] = w; E[i] = S.gl[i] / 255; }
+    let X = S.X; if (dark) { const L = []; for (let i = 0; i < X.length; i += 3) if (S.gl[X[i]] + S.gl[X[i + 1]] + S.gl[X[i + 2]] < 380 && S.mt[X[i]] < 128) L.push(X[i], X[i + 1], X[i + 2]); X = L; } return { P: S.P, N: S.N, C, M: Float32Array.from(S.mt, x => x & 127), E, I, W, n, X };
+  }
 
   /* Примитивы. Для героев вблизи они глаже, а у кубиков скруглены кромки */
   const GC = new Map(), rbox = (x, y, z) => { const k = x + '_' + y + '_' + z; if (GC.has(k)) return GC.get(k); const g = new T.BoxGeometry(1, 1, 1, 4, 4, 4), r = Math.min(.1, Math.min(x, y, z) * .3), h = [x / 2 - r, y / 2 - r, z / 2 - r], P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)], I = q.map((u, j) => Math.abs(u) < .01 ? 0 : Math.sign(u) * h[j]), d = q.map(u => Math.abs(u) > .4 ? Math.sign(u) : 0), l = Math.hypot(...d) || 1; P.setXYZ(i, I[0] + d[0] / l * r, I[1] + d[1] / l * r, I[2] + d[2] / l * r); N.setXYZ(i, d[0] / l, d[1] / l, d[2] / l); } GC.set(k, g); return g; };
@@ -29,12 +43,15 @@
   const mir = L => L.map(o => Object.assign({}, o, { pos: [-o.pos[0], o.pos[1], o.pos[2]], rot: [o.rot[0], -o.rot[1], -o.rot[2]] }));
 
   const RN = 64, rd = new Uint8Array(RN); for (let i = 0; i < RN; i++) { const x = i / (RN - 1); rd[i] = 92 + 76 * ss(.36, .44, x) + 64 * ss(.56, .64, x) + 23 * ss(.8, .9, x); } const ramp = new T.DataTexture(rd, RN, 1, T.RedFormat); ramp.minFilter = ramp.magFilter = T.LinearFilter; ramp.needsUpdate = true;
+  const rs = new Uint8Array(RN); for (let i = 0; i < RN; i++) { const x = i / (RN - 1); rs[i] = 78 + 100 * ss(.22, .62, x) + 77 * ss(.55, 1, x); } const soft = new T.DataTexture(rs, RN, 1, T.RedFormat); soft.minFilter = soft.magFilter = T.LinearFilter; soft.needsUpdate = true; // лепным фигурам нужны плавные тени
   const UT = { value: 0 }, RIM = { value: new T.Color('#ffe2b8') };
   const PAT = `float hs(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
   float nz(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-  varying float vMt;varying vec3 vOp;uniform float uT;uniform vec3 uRim;`;
+  varying float vMt;varying vec3 vOp;varying float vGl;uniform float uT;uniform vec3 uRim;uniform float uHot;
+  vec3 lava(vec3 p){float n=nz(p*7.+vec3(0.,-uT*.55,uT*.2)),m=nz(p*17.-vec3(0.,uT*.9,0.));float h=clamp(n*.75+m*.35+uHot*.35,0.,1.);return mix(mix(vec3(.62,.045,.004),vec3(1.05,.2,.012),smoothstep(.12,.5,h)),vec3(1.35,.66,.12),smoothstep(.5,1.,h))*(1.+uHot*.5);}
+  float volt(vec3 p){return 1.+.16*sin(uT*7.+p.y*9.)+.5*smoothstep(.9,1.,sin(p.y*5.+p.x*3.-uT*9.));}`;
   /* Мультяшный материал с узорами: дерево, камень, вязка, перья, вышивка, волосы, листва, джинса */
-  const toon = o => { const m = new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: ramp }, o || {})); m.onBeforeCompile = s => { s.uniforms.uT = UT; s.uniforms.uRim = RIM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float mt;varying float vMt;varying vec3 vOp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mt;vOp=position;');
+  const toon = o => { const m = new T.MeshToonMaterial(Object.assign({ vertexColors: true, gradientMap: ramp }, o || {})); m.userData.hot = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.uT = UT; s.uniforms.uRim = RIM; s.uniforms.uHot = m.userData.hot; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float mt;attribute float gl;varying float vMt;varying float vGl;varying vec3 vOp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mt;vGl=gl;vOp=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PAT).replace('#include <color_fragment>', `#include <color_fragment>
     int mk=int(vMt+.5);vec3 oq=vOp;float px=length(fwidth(oq));
     #define FD(f) clamp(1.5-2.4*px*(f),0.,1.)
@@ -47,23 +64,33 @@
     else if(mk==8){vec2 u=vec2(oq.x+oq.z*.7,oq.y)*7.;float bd=step(.62,fract(oq.y*2.1+.18));float d=abs(fract(u.x)-.5)+abs(fract(u.y*1.4)-.5);float o1=smoothstep(.36,.31,d)-smoothstep(.2,.15,d);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.8,.42),bd*o1*.75*FD(7.));}
     else if(mk==10){float g=sin(atan(oq.x,oq.z)*26.+nz(oq*4.)*5.);diffuseColor.rgb*=1.+.34*FD(6.)*smoothstep(.2,1.,g);}
     else if(mk==11){float n=nz(oq*8.5);diffuseColor.rgb*=.84+.3*smoothstep(.35,.65,n);diffuseColor.rgb*=1.-.16*FD(17.)*step(.6,nz(oq*17.));}
-    else if(mk==12){float g=sin((oq.x+oq.y*1.2+oq.z)*95.);diffuseColor.rgb*=1.+.12*FD(30.)*g;}`).replace('#include <opaque_fragment>', `
+    else if(mk==12){float g=sin((oq.x+oq.y*1.2+oq.z)*95.);diffuseColor.rgb*=1.+.12*FD(30.)*g;}
+    else if(mk==13){float n=nz(oq*11.),m=nz(oq*34.);diffuseColor.rgb*=.8+.3*n+.22*FD(34.)*(m-.4);}
+    else if(mk==14){float n=nz(oq*42.);diffuseColor.rgb*=1.-.16*FD(42.)*(n-.35);}
+    else if(mk==17){if(hs(vec3(floor(uT*15.+oq.x*3.),floor(oq.y*2.5),floor(oq.z*2.)))<.52)discard;}`).replace('#include <opaque_fragment>', `
     vec3 Vv=normalize(vViewPosition);float fr=pow(1.-saturate(dot(normal,Vv)),3.);outgoingLight+=uRim*diffuseColor.rgb*fr*(.35+.9*saturate(normal.y*.6+.4))+uRim*fr*.07;
     #if NUM_DIR_LIGHTS > 0
     float sh=saturate(dot(normal,normalize(directionalLights[0].direction+Vv)));
     if(mk==1){float e=smoothstep(.3,.72,normal.y*.42+.5+.1*sin(normal.x*8.));outgoingLight*=mix(.74,1.22,e);outgoingLight+=(diffuseColor.rgb*.7+.3)*smoothstep(.55,.75,pow(sh,34.));}
     else if(mk==9){outgoingLight+=vec3(.75)*smoothstep(.45,.6,pow(sh,60.))+uRim*fr*.3;}
     else if(mk==10){outgoingLight+=(diffuseColor.rgb*.8+.05)*smoothstep(.5,.95,pow(sh,10.))*.55;}
+    else if(mk==14){outgoingLight+=vec3(.3,.29,.36)*pow(sh,16.)*.5;}
+    else if(mk==13){outgoingLight+=uRim*.1*pow(sh,12.);}
     #endif
     if(mk==7)outgoingLight=diffuseColor.rgb*(1.06+.12*sin(uT*3.+oq.y*4.));
-    #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'toon3'; return m; };
+    else if(mk==15)outgoingLight=lava(oq);
+    else if(mk==16)outgoingLight=(1.+uHot*.7)*(diffuseColor.rgb*.75+.12)*volt(oq);
+    else if(mk==17)outgoingLight=diffuseColor.rgb*1.5;
+    else if(vGl>.004){float fz=clamp(px*30.,0.,1.),g=vGl*vGl*(3.-2.*vGl);if(mk==13)outgoingLight=mix(outgoingLight,lava(oq)*(1.+fz*.35),min(1.,g*(1.+fz*.9+uHot*1.6)))+vec3(.55,.09,.008)*vGl*(.35+fz*.3+uHot*1.2);else if(mk==10)outgoingLight=mix(outgoingLight,vec3(.16,.72,1.)*volt(oq)*(1.+uHot*.8),g);else outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.1,g);}
+    if(mk==13&&uHot>.01)outgoingLight+=vec3(.34,.05,.004)*uHot*(.7+.3*sin(uT*6.+oq.y*4.));
+    #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'toon5'; return m; };
   const outline = (w, hot) => { const m = new T.MeshBasicMaterial({ vertexColors: !hot, color: hot || 0xffffff, side: T.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${w.toFixed(3)};`); if (!hot) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vColor.rgb*.2+vec3(.012,.007,.022);'); }; m.customProgramCacheKey = () => 'ln' + w + (hot || ''); return m; };
-  const lineMat = outline(.024), hotMat = outline(.055, '#ff5a48'), meMat = outline(.024);
+  const lineMat = outline(.024), hotMat = outline(.055, '#ff5a48'), meMat = outline(.024), thinMat = outline(.015);
 
   /* Скелет. Сустав: [точка, детали, светящиеся детали, родитель, пружина].
      Героям локти, колени, стопы, поясница и глаза добавляются сами. */
   const big = o => { o.g.computeBoundingBox(); const b = o.g.boundingBox; return Math.max((b.max.x - b.min.x) * Math.abs(o.scl[0]), (b.max.y - b.min.y) * Math.abs(o.scl[1])) > .2 && Math.max((b.max.x - b.min.x) * Math.abs(o.scl[0]), (b.max.z - b.min.z) * Math.abs(o.scl[2])) > .1; };
-  const cache = {}, KEEP = { tail: 1, skirt: 1, top: 1 };
+  const cache = {}, KEEP = { tail: 1, tailR: 1, tailL: 1, skirt: 1, top: 1 };
   function bake(D, o) {
     const B = [], ix = {}, H = o.hero, W = o.waist == null ? .02 : o.waist, E = o.elbow || -.3, knee = {}; const add = (n, a, par, sp) => { const g = par ? B[ix[par]].g : [0, 0, 0]; ix[n] = B.length; B.push({ n, at: a, par, sp, g: [g[0] + a[0], g[1] + a[1], g[2] + a[2]] }); };
     let left = Object.keys(D), guard = 0; while (left.length && guard++ < 12) left = left.filter(k => { let [a, , , par, sp] = D[k]; if (par && ix[par] == null) return true; a = a.slice(); if (H) { if (par === 'body' && !KEEP[k]) { par = 'chest'; a[1] -= W; } else if (par === 'armR' || par === 'armL') { par = 'fore' + par[3]; a[1] -= E; } } add(k, a, par, sp);
@@ -71,15 +98,16 @@
     const geo = [], line = [];
     for (const k in D) { const j = ix[k], g0 = k in ix ? B[j].g : [0, 0, 0], kn = knee[k]; const wt = H && k === 'body' ? y => [j, ix.chest, ss(W - .14, W + .16, y)] : H && (k === 'armR' || k === 'armL') ? y => [j, ix['fore' + k[3]], 1 - ss(E - .11, E + .11, y)] : kn ? y => y > (kn[0] + kn[1]) / 2 ? [j, ix['shin' + k[3]], 1 - ss(kn[0] - .11, kn[0] + .11, y)] : [ix['shin' + k[3]], ix['foot' + k[3]], 1 - ss(kn[1] - .05, kn[1] + .05, y)] : () => [j, j, 0];
       const put = (o, glow, w) => { const q = solid(o, glow); q.I = new Float32Array(q.n * 4); q.W = new Float32Array(q.n * 4); for (let i = 0; i < q.n; i++) { const r = w(q.P[i * 3 + 1]); q.I[i * 4] = r[0]; q.I[i * 4 + 1] = r[1]; q.W[i * 4] = 1 - r[2]; q.W[i * 4 + 1] = r[2]; q.P[i * 3] += g0[0]; q.P[i * 3 + 1] += g0[1]; q.P[i * 3 + 2] += g0[2]; } geo.push(q); return q; };
-      for (const o2 of D[k][1] || []) { const q = put(o2, 0, wt); if (o.line && matOf(o2.c) !== 7 && big(o2)) { const m = new Map(), K = new Int32Array(q.n), N = new Float32Array(q.N); for (let i = 0; i < q.n; i++) { const key = (Math.round(q.P[i * 3] * 400) + 4000) * 67108864 + (Math.round(q.P[i * 3 + 1] * 400) + 4000) * 8192 + Math.round(q.P[i * 3 + 2] * 400) + 4000; let a = m.get(key); if (!a) m.set(key, a = [0, 0, 0]); a[0] += q.N[i * 3]; a[1] += q.N[i * 3 + 1]; a[2] += q.N[i * 3 + 2]; K[i] = 0; N[i * 3] = key; } for (let i = 0; i < q.n; i++) { const key = (Math.round(q.P[i * 3] * 400) + 4000) * 67108864 + (Math.round(q.P[i * 3 + 1] * 400) + 4000) * 8192 + Math.round(q.P[i * 3 + 2] * 400) + 4000, a = m.get(key), l = Math.hypot(a[0], a[1], a[2]) || 1; N[i * 3] = a[0] / l; N[i * 3 + 1] = a[1] / l; N[i * 3 + 2] = a[2] / l; } line.push(Object.assign({}, q, { N })); } }
+      for (const o2 of D[k][1] || []) { const q = put(o2, 0, wt); if (o.line && !LIT(matOf(o2.c)) && big(o2)) { const m = new Map(), K = new Int32Array(q.n), N = new Float32Array(q.N); for (let i = 0; i < q.n; i++) { const key = (Math.round(q.P[i * 3] * 400) + 4000) * 67108864 + (Math.round(q.P[i * 3 + 1] * 400) + 4000) * 8192 + Math.round(q.P[i * 3 + 2] * 400) + 4000; let a = m.get(key); if (!a) m.set(key, a = [0, 0, 0]); a[0] += q.N[i * 3]; a[1] += q.N[i * 3 + 1]; a[2] += q.N[i * 3 + 2]; K[i] = 0; N[i * 3] = key; } for (let i = 0; i < q.n; i++) { const key = (Math.round(q.P[i * 3] * 400) + 4000) * 67108864 + (Math.round(q.P[i * 3 + 1] * 400) + 4000) * 8192 + Math.round(q.P[i * 3 + 2] * 400) + 4000, a = m.get(key), l = Math.hypot(a[0], a[1], a[2]) || 1; N[i * 3] = a[0] / l; N[i * 3 + 1] = a[1] / l; N[i * 3 + 2] = a[2] / l; } line.push(Object.assign({}, q, { N })); } }
       const G = D[k][2] || [], eye = H && ix.eyes != null && !o.noeyes && (k === 'head' || (k === 'body' && !(D.head && D.head[2]))); const w2 = eye ? () => [ix.eyes, ix.eyes, 0] : wt; for (const o2 of G) { put(o2, 1, w2); if (eye && o2.g.type === 'SphereGeometry') { c1.set(hexOf(o2.c)); if (c1.r + c1.g + c1.b < .3) { const r = o2.g.parameters.radius; put(p(new T.SphereGeometry(r * .34, 6, 5), '#ffffff', [o2.pos[0] + r * .32, o2.pos[1] + r * .4 * o2.scl[1], o2.pos[2] + r * .82 * o2.scl[2]]), 1, w2); } } } }
-    const mk = L => { if (!L.length) return null; const G = new T.BufferGeometry(); G.setAttribute('position', join(L, 'P', 3)); G.setAttribute('normal', join(L, 'N', 3)); G.setAttribute('color', join(L, 'C', 3)); G.setAttribute('mt', join(L, 'M', 1)); G.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(join(L, 'I', 4).array), 4)); G.setAttribute('skinWeight', join(L, 'W', 4)); return G; };
-    const geom = mk(geo); geom.computeBoundingSphere(); return { B, inv: B.map(b => new T.Matrix4().makeTranslation(-b.g[0], -b.g[1], -b.g[2])), geo: geom, line: mk(line), sph: new T.Sphere(geom.boundingSphere.center.clone(), geom.boundingSphere.radius * 1.45), tri: geom.attributes.position.count / 3 };
+    if (o.mesh) { geo.push(carve(o.mesh, HI ? 0 : 1, ix)); line.push(carve(o.mesh, 1, ix, true)); }
+    const mk = L => { if (!L.length) return null; const G = new T.BufferGeometry(); G.setAttribute('position', join(L, 'P', 3)); G.setAttribute('normal', join(L, 'N', 3)); G.setAttribute('color', join(L, 'C', 3)); G.setAttribute('mt', join(L, 'M', 1)); if (o.mesh) { G.setAttribute('gl', join(L, 'E', 1)); let c = 0, v = 0; for (const q of L) c += q.X ? q.X.length : q.n; const A = new Uint32Array(c); c = 0; for (const q of L) { if (q.X) for (let i = 0; i < q.X.length; i++) A[c++] = q.X[i] + v; else for (let i = 0; i < q.n; i++) A[c++] = i + v; v += q.n; } G.setIndex(new T.BufferAttribute(A, 1)); } G.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(join(L, 'I', 4).array), 4)); G.setAttribute('skinWeight', join(L, 'W', 4)); return G; };
+    const geom = mk(geo); geom.computeBoundingSphere(); return { B, inv: B.map(b => new T.Matrix4().makeTranslation(-b.g[0], -b.g[1], -b.g[2])), geo: geom, line: mk(line), sph: new T.Sphere(geom.boundingSphere.center.clone(), geom.boundingSphere.radius * 1.45), tri: (geom.index || geom.attributes.position).count / 3 };
   }
   function rig(key, def, o) {
     o = o || {}; let G = cache[key]; if (!G) { const a = SKIN, b = HI; SKIN = o.skin || null; HI = !!(o.hero && CFG.hi); try { G = cache[key] = bake(def(), o); } finally { SKIN = a; HI = b; } }
     const g = new T.Group(), J = {}, L = [], sp = []; for (const b of G.B) { const q = new T.Bone(); q.position.set(...b.at); q.userData.at = b.at; J[b.n] = q; L.push(q); if (b.sp) sp.push({ j: q, k: b.sp.k || 70, c: b.sp.c || 7, g: b.sp.g == null ? 1 : b.sp.g, a: b.sp.a || 0, x: 0, z: 0, vx: 0, vz: 0, rx: b.sp.x || 0, w: b.sp.w == null ? 1 : b.sp.w }); (b.par ? J[b.par] : g).add(q); }
-    const sk = new T.Skeleton(L, G.inv), mat = toon(), I = new T.Matrix4(), m = new T.SkinnedMesh(G.geo, mat); m.castShadow = true; m.boundingSphere = G.sph; m.bind(sk, I); g.add(m); let ln = null; if (G.line) { ln = new T.SkinnedMesh(G.line, lineMat); ln.boundingSphere = G.sph; ln.bind(sk, I); g.add(ln); } g.userData = { J, mat, line: ln, sp, mesh: m, sk }; return g;
+    const sk = new T.Skeleton(L, G.inv), mat = toon(o.mesh ? { gradientMap: soft } : null), I = new T.Matrix4(), m = new T.SkinnedMesh(G.geo, mat); m.castShadow = true; m.boundingSphere = G.sph; m.bind(sk, I); g.add(m); let ln = null; if (G.line) { ln = new T.SkinnedMesh(G.line, o.mesh ? thinMat : lineMat); ln.boundingSphere = G.sph; ln.bind(sk, I); g.add(ln); } g.userData = { J, mat, line: ln, sp, mesh: m, sk }; return g;
   }
   const SIDE = [{ a: '#f08a4b', b: '#fff0d8', c: '#c2502f', g: '#ffd27a', d: '#8f3a24' }, { a: '#7a62c9', b: '#cfd3f2', c: '#3f3476', g: '#b9a4ff', d: '#2b2454' }];
   const face = (y, z) => [p(sph(.036, 6, 5), '#2a1a20', [.085, y, z]), p(sph(.036, 6, 5), '#2a1a20', [-.085, y, z]), p(sph(.012, 4, 3), '#ffffff', [.096, y + .014, z + .03]), p(sph(.012, 4, 3), '#ffffff', [-.074, y + .014, z + .03])];
@@ -114,6 +142,6 @@
   DB.models = {
     hero: (id, skin) => { const S = SKINS[id] && SKINS[id][skin || 0], o = Object.assign({ line: 1, hero: 1, skin: S && S.map }, OPT[id]); const g = rig('h_' + id + '_' + (S ? skin : 0), HERO[id], o); g.scale.setScalar(o.sc || 1.25); g.userData.id = id; return g; },
     unit: (k, team) => { const g = rig('u_' + k + (team === 2 ? '' : team), () => unitDefs[k](SIDE[team] || SIDE[0]), { line: 1 }); g.scale.setScalar(k === 'catfish' ? 1.05 : CREEPS[k] || 1.15); return g; },
-    tower, core, p, merge, toon, ramp, SIDE, HERO, OPT, SKINS, CFG, UT, RIM, lineMat, hotMat, mir, geo: { box, cyl, sph, cone, tor, ico, dod, cap, lathe, hemi }, cache
+    tower, core, p, merge, toon, ramp, SIDE, HERO, OPT, SKINS, CFG, UT, RIM, lineMat, thinMat, hotMat, mir, geo: { box, cyl, sph, cone, tor, ico, dod, cap, lathe, hemi }, cache
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -9,7 +9,7 @@
   const step = (p, t) => new Promise(r => { $('lb').style.width = p + '%'; $('lt').textContent = t; requestAnimationFrame(() => setTimeout(r, 16)); });
 
   G.boot = async () => {
-    size(); DB.cursor.init(); addEventListener('resize', size); document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', DB.UI.ic(e.dataset.ic))); await step(12, 'Насыпаю берега');
+    size(); DB.cursor.init(); addEventListener('resize', size); document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', DB.UI.ic(e.dataset.ic))); await step(12, 'Насыпаю берега'); await DB.ready;
     const weak = G.set.low === 1 || (G.set.low == null && ((navigator.hardwareConcurrency || 8) <= 4)); DB.models && DB.models.CFG && (DB.models.CFG.hi = !weak); try { G.view = new DB.View($('gl'), $('ov'), weak); } catch (e) { $('lt').textContent = 'Не вышло запустить 3D. Включи аппаратное ускорение в браузере или открой игру в Chrome'; console.error(e); return; }
     G.view.noShake = !!G.set.noshake; await step(68, 'Собираю героев'); G.por = G.view.portraits(160); G.audio = new DB.Audio(); G.audio.mute(!!G.set.mute); G.audio.mus = !G.set.nomus; await step(90, 'Зажигаю маяки'); G.ui = new DB.UI(G); G.ui.menu(); G.state = 'menu'; $('menu').hidden = false; bind(); DB.online(G); last = performance.now(); requestAnimationFrame(loop); await step(100, 'Готово'); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 400);
   };
