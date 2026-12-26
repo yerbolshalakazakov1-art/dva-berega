@@ -4,8 +4,9 @@
   'use strict';
   const DB = window.DB, T = window.THREE, Q = DB.models, M = DB.MOLNIYA3D || { bones: [] }, base = Q.hero, ID = 'molniya', KEYS = ['map', 'emit', 'orm', 'norm', 'cloth'];
   const dec = (s, A) => new A(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), img = {}; let C = null;
-  /* Картинки раскрываются до сборки героев: main.js ждёт это обещание */
-  DB.ready = Promise.all(!DB.MOLNIYA3D ? [] : KEYS.map(k => { const i = img[k] = new Image(); i.src = M[k]; return i.decode().catch(() => { img[k] = null; }); }));
+  /* Картинки раскрываются до сборки героев: main.js ждёт это обещание. В фоновой вкладке decode() молчит, пока на неё не посмотрят, поэтому ждём его недолго */
+  const pic = DB.pic = (o, k, src) => new Promise(r => { const i = o[k] = new Image(); i.onerror = () => { o[k] = null; r(); }; i.onload = () => { setTimeout(r, 500); i.decode().then(r, r); }; i.src = src; });
+  DB.ready = Promise.all(!DB.MOLNIYA3D ? [] : KEYS.map(k => pic(img, k, M[k])));
 
   const PAR = { chest: 'body', head: 'chest', eyes: 'head', armR: 'chest', armL: 'chest', foreR: 'armR', foreL: 'armL', shinR: 'legR', shinL: 'legL', footR: 'shinR', footL: 'shinL', tailR: 'body', tailL: 'body', coil: 'chest', bees: 'body' }, ORDER = M.bones.concat(['eyes', 'coil', 'bees']);
   const LOOK = [null, { jacket: '#b9b7c6', shirt: '#3a4a6a' }, { jacket: '#2f56a8', shirt: '#e8f4ff', pants: '#22283a', metal: '#a9ecff' }];

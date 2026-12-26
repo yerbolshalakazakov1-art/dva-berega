@@ -9,19 +9,37 @@
   /* Полный экран. Esc в игре ставит паузу, поэтому просим браузер отдать его нам: выйти тогда можно кнопкой, F11 или долгим Esc.
      Где браузер разворачивать страницу не даёт (айфон, чужая рамка), кнопок не видно */
   const dE = document.documentElement, fIn = dE.requestFullscreen || dE.webkitRequestFullscreen, fOut = document.exitFullscreen || document.webkitExitFullscreen;
+  const inF = (() => { try { return root.self !== root.top; } catch (e) { return true; } })(), nap = ms => new Promise(r => setTimeout(r, ms));
   const fs = G.fs = { ok: !!(fIn && fOut && (document.fullscreenEnabled || document.webkitFullscreenEnabled)), on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
-    async flip() { try { if (fs.on()) return await fOut.call(document); await fIn.call(dE, { navigationUI: 'hide' }); if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['Escape']); } catch (e) { console.info('Полный экран:', e.message); } },
-    show() { const on = fs.on(), n = on ? 'Выйти из полного экрана' : 'На весь экран'; for (const id of ['mfs', 'bfs']) { const b = $(id); b.hidden = !fs.ok; b.innerHTML = DB.UI.ic(on ? 'corners-in' : 'corners-out'); b.title = n + (G.touch ? '' : ' (F11)'); b.setAttribute('aria-label', n); } if ($('o5')) $('o5').setAttribute('aria-checked', on); } };
-  if (fs.ok) { for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!fs.on() && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); fs.show(); size(); }); addEventListener('keydown', e => { if (e.code !== 'F11') return; e.preventDefault(); if (!e.repeat) fs.flip(); }); }
-  const step = (p, t) => new Promise(r => { $('lb').style.width = p + '%'; $('lt').textContent = t; requestAnimationFrame(() => setTimeout(r, 16)); });
+    /* Браузер иногда отказывает с первого раза (окно ещё не в фокусе): пробуем дважды, потом говорим вслух и отдаём F11 самому браузеру */
+    async flip() {
+      if (!fs.ok) return fs.away(); if (fs.busy) return; fs.busy = true; let no = null;
+      try { if (fs.on()) await fOut.call(document); else for (let i = 0; i < 2; i++) { try { await fIn.call(dE, { navigationUI: 'hide' }); no = null; break; } catch (e) { no = e; root.focus(); await nap(220); } } } catch (e) { no = e; }
+      fs.busy = false; fs.bad = !!no; if (no) { console.info('Полный экран:', no.message); G.say(G.touch ? 'Браузер не дал развернуть игру. Нажми кнопку ещё раз' : 'Браузер не дал развернуть игру. Нажми F11 на клавиатуре'); }
+      else if (fs.on() && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+    },
+    /* Игра открыта внутри чужого сайта, и он не разрешает разворачивать: открываем её отдельной вкладкой, там всё можно */
+    frame: inF, away() { const u = new URL(location.href); u.searchParams.set('full', '1'); let w = null; try { w = root.open(u.href, '_blank'); } catch (e) {} if (!w) G.say('Этот сайт не даёт развернуть игру. Открой её отдельной вкладкой: ' + location.host); },
+    show() { const on = fs.on(), n = on ? 'Выйти из полного экрана' : 'На весь экран'; for (const id of ['mfs', 'bfs']) { const b = $(id); b.hidden = !fs.ok && !(inF && location.protocol.startsWith('http')); b.innerHTML = DB.UI.ic(on ? 'corners-in' : 'corners-out') + (id === 'mfs' ? `<span>${on ? 'Свернуть' : 'На весь экран'}</span>` : ''); b.title = n + (G.touch || !fs.ok ? '' : ' (F11)'); b.setAttribute('aria-label', n); } if ($('o5')) $('o5').setAttribute('aria-checked', on); } };
+  /* Короткое сообщение поверх всего */
+  let sayT = 0; G.say = t => { let e = $('say1'); if (!e) { e = document.createElement('div'); e.id = 'say1'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), 6000); };
+  if (fs.ok) { for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!fs.on() && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); fs.show(); size(); }); addEventListener('keydown', e => { if (e.code !== 'F11' || (fs.bad && !fs.on())) return; e.preventDefault(); if (!e.repeat) fs.flip(); }); }
+  /* Пришли по кнопке из чужой рамки (?full): первый же щелчок разворачивает игру */
+  if (fs.ok && new URLSearchParams(location.search).has('full')) addEventListener('click', e => { if (!fs.on() && !(e.target.closest && e.target.closest('#mfs,#bfs,#o5'))) fs.flip(); }, { once: true, capture: true });
+  const Z = root.ZAG || { p() {}, fail() {}, done() {} };
+  /* В фоновой вкладке браузер не рисует кадры, поэтому ждём кадр, но не дольше мгновения: загрузка идёт, даже если на игру не смотрят */
+  const step = (p, t) => new Promise(r => { Z.p(p, t); let k = 0; const go = () => { if (k++) return; setTimeout(r, 16); }; requestAnimationFrame(go); setTimeout(go, 150); });
 
-  G.boot = async () => {
-    size(); DB.cursor.init(); addEventListener('resize', size); document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', DB.UI.ic(e.dataset.ic))); await step(12, 'Насыпаю берега'); await DB.ready;
-    const weak = G.set.low === 1 || (G.set.low == null && ((navigator.hardwareConcurrency || 8) <= 4)); DB.models && DB.models.CFG && (DB.models.CFG.hi = !weak); try { G.view = new DB.View($('gl'), $('ov'), weak); } catch (e) { $('lt').textContent = 'Не вышло запустить 3D. Включи аппаратное ускорение в браузере или открой игру в Chrome'; console.error(e); return; }
-    G.view.noShake = !!G.set.noshake; await step(68, 'Собираю героев'); G.por = G.view.portraits(160); G.audio = new DB.Audio(); G.audio.mute(!!G.set.mute); G.audio.mus = !G.set.nomus; await step(90, 'Зажигаю маяки'); G.ui = new DB.UI(G); G.ui.menu(); fs.show(); G.state = 'menu'; $('menu').hidden = false; bind(); DB.online(G); last = performance.now(); requestAnimationFrame(loop); await step(100, 'Готово'); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 400);
+  G.boot = async () => { try { await start(); } catch (e) { console.error(e); Z.fail('Игра споткнулась при запуске. Попробуй ещё раз или включи простую графику.', e && e.message); } };
+  const start = async () => {
+    size(); DB.cursor.init(); addEventListener('resize', size); document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', DB.UI.ic(e.dataset.ic))); await step(64, 'Насыпаю берега'); await Promise.race([DB.ready, nap(15000)]);
+    const weak = G.set.low === 1 || (G.set.low == null && ((navigator.hardwareConcurrency || 8) <= 4)); DB.models && DB.models.CFG && (DB.models.CFG.hi = !weak); try { G.view = new DB.View($('gl'), $('ov'), weak); } catch (e) { if (!/webgl/i.test(e.message)) throw e; console.error(e); return Z.fail('Не вышло запустить 3D. Включи аппаратное ускорение в настройках браузера или открой игру в Chrome.', e.message); }
+    G.view.noShake = !!G.set.noshake; await step(76, 'Собираю героев'); G.por = G.view.portraits(160); G.audio = new DB.Audio(); G.audio.mute(!!G.set.mute); G.audio.mus = !G.set.nomus; await step(90, 'Зажигаю маяки'); G.ui = new DB.UI(G); G.ui.menu(); fs.show(); G.state = 'menu'; $('menu').hidden = false; bind(); DB.online(G); last = performance.now(); requestAnimationFrame(loop); await step(100, 'Готово'); Z.done(); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 400);
   };
   /* Из меню: сначала экран противостояния, под ним готовится карта */
-  G.go = () => { G.play(); if (!G.noVS) G.versus(); };
+  G.go = () => { try { G.play(); } catch (e) { console.error(e); try { G.play(); } catch (e2) { console.error(e2); return Z.fail('Бой не запустился. Попробуй ещё раз или включи простую графику.', e2.message); } } if (!G.noVS) G.versus(); };
+  /* Видеокарта иногда сбрасывает картинку (сон, драйвер, нехватка памяти). Обычно она возвращается сама, а если нет, говорим */
+  let lost = 0; $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lost); lost = setTimeout(() => Z.fail('Видеокарта сбросила картинку. Загрузи игру ещё раз.'), 5000); }); $('gl').addEventListener('webglcontextrestored', () => clearTimeout(lost));
   G.versus = () => { G.paused = true; G.ui.win = 'vs'; $('hud').classList.add('wait'); G.ui.vs(G.sim, () => { if (G.ui.win === 'vs') G.ui.win = null; G.paused = false; $('hud').classList.remove('wait'); last = performance.now(); }); };
   G.play = seed => { const pf = G.pf, S = new DB.Sim({ seed: typeof seed === 'number' ? seed : (Math.random() * 1e9) | 0, pick: G.set.hero, diff: G.set.diff, mode: G.set.mode, spell: G.set.spell }); for (const h of S.heroes) h.skin = h === S.player ? (pf.wear[h.hero] || 0) : Math.random() < .4 ? 1 + (Math.random() * 2 | 0) : 0; G.online = false; G.begin(S); };
   G.begin = S => { G.sim = S; G.lead = null; G.view.lead = null; $('hud').classList.remove('fin'); G.do(['auto', G.set.auto ? 1 : 0]); G.view.start(S); G.ui.start(S); G.state = 'play'; G.paused = false; G.scale = 1; G.acc = 0; G.endT = 0; G.look = null; G.hold = {}; G.audio.match = true; G.audio.heat = 0; G.mvx = G.mvz = 0; };
@@ -31,8 +49,8 @@
   G.toMenu = () => { G.online = false; G.view.lead = null; G.view.stop(); G.sim = null; G.ui.S = null; G.state = 'menu'; G.audio.match = false; $('hud').hidden = true; $('menu').hidden = false; G.view.stage = G.ui.tab; G.ui.pick(G.set.hero, 1); G.ui.show(G.ui.tab, 1); };
 
   /* Цикл: логика 30 раз в секунду, картинка на частоте экрана */
-  let last = 0, slow = 0, frames = 0;
-  function loop(now) { requestAnimationFrame(loop); let dt = Math.min(.1, (now - last) / 1000); last = now; G.frame(dt); }
+  let last = 0, slow = 0, frames = 0, trips = 0;
+  function loop(now) { requestAnimationFrame(loop); let dt = Math.min(.1, (now - last) / 1000); last = now; try { G.frame(dt); trips = 0; } catch (e) { if (!trips) console.error(e); if (++trips === 90) Z.fail('Картинка застряла. Загрузи игру ещё раз или включи простую графику.', e.message); } }
   /* Что под курсором: враг подсвечивается, стрелка становится мечом */
   function hover() { const V = G.view, u = me(), C = DB.cursor; if (G.state !== 'play' || G.touch || !G.m.on || !u || G.paused) { V.hot = null; return C.set('base'); } if (G.hold.i != null) { V.hot = null; return C.set('aim'); } V.hot = !u.dead && !G.ui.win && G.m.gl ? V.pick(G.m.x, G.m.y) : null; C.set(u.dead ? 'no' : V.hot ? 'atk' : 'base'); }
   function show(S) { const V = G.view; for (const e of S.ev) { V.on(e); G.audio.event(e, S, V.me, V.cam); G.ui.event(e); if (e.e === 'end') { G.scale = .35; G.endT = 3.4; G.look = { x: e.x, z: e.z }; G.win = e.win === V.me.team; $('hud').classList.add('fin'); } } }

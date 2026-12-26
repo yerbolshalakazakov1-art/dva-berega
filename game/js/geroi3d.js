@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const DB = window.DB, T = window.THREE, Q = DB.models, X = DB.GEROI3D || {}, M3 = DB.M3, base = Q.hero, KEYS = ['map', 'emit', 'orm', 'norm', 'cloth'], IMG = {}, CC = {};
-  const old = DB.ready; DB.ready = Promise.all([old].concat(...Object.keys(X).map(id => { const o = IMG[id] = {}; return KEYS.map(k => { const i = o[k] = new Image(); i.src = X[id][k]; return i.decode().catch(() => { o[k] = null; }); }); })));
+  const old = DB.ready; DB.ready = Promise.all([old].concat(...Object.keys(X).map(id => { const o = IMG[id] = {}; return KEYS.map(k => DB.pic(o, k, X[id][k])); })));
   /* jacket / shirt / pants здесь просто три краски карты одежды: у АрсенТОРа плащ, мех, юбка; у БанкАи камзол, рубашка со штанами, кошели */
   const HERO = {
     arsentor: { sc: 1.34, hot: [.9, .45, .08], look: [null, { jacket: '#93a6bd', shirt: '#c3c7cf', pants: '#46546b' }, { jacket: '#4a2458', shirt: '#2c2933', pants: '#191822', metal: '#8f7f9e' }] },
