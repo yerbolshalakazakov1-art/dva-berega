@@ -50,7 +50,34 @@
   </div>
 </div>
 <div id="veil" class="veil" hidden></div>
-<div id="load"><h1>Два Берега</h1><i><b id="lb"></b></i><p id="lt">Загрузка</p></div>
+<div id="load"><h1>Два Берега</h1><i><b id="lb"></b></i><p id="lt">Качаю игру</p></div>
+<script>
+/* Сторож загрузки: полоса идёт, пока качаются файлы, а если что-то сломалось, игра говорит об этом, а не молчит.
+   Написан по-старому, чтобы понял любой браузер */
+(function () {
+  var W = { 'molniya-mesh': 15, 'bankaya-mesh': 13, 'arsentor-mesh': 12, 'three.min': 5, sfx: 4, 'mesh-data': 3 }, got = 0, at = 4, err = '', over = false, moved = Date.now(), $ = function (i) { return document.getElementById(i); };
+  var Z = window.ZAG = {
+    p: function (n, t) { moved = Date.now(); if (over || !$('load')) return; $('lb').style.width = n + '%'; if (t) $('lt').textContent = t; },
+    fail: function (t, more) {
+      over = true; var l = $('load'); if (!l) { l = document.createElement('div'); l.id = 'load'; document.body.appendChild(l); } l.className = 'bad'; l.innerHTML = '<h1>Два Берега</h1><p></p><div><button class="btn" id="zre">Загрузить ещё раз</button><button class="btn alt" id="zlow">С простой графикой</button></div><small></small>';
+      l.querySelector('p').textContent = t; l.querySelector('small').textContent = more || err; $('zre').onclick = function () { location.reload(); };
+      $('zlow').onclick = function () { try { var k = 'dva-berega-1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.low = 1; localStorage.setItem(k, JSON.stringify(s)); } catch (e) {} location.reload(); };
+    },
+    done: function () { over = true; clearInterval(tm); try { sessionStorage.removeItem('db-re'); } catch (e) {} }
+  };
+  document.addEventListener('load', function (e) { var s = e.target; if (over || !s || s.tagName !== 'SCRIPT' || !s.src) return; var n = s.src.split('/').pop().split('.js')[0]; got += W[n] || .35; at = Math.max(at, Math.min(60, 4 + got)); Z.p(at); }, true);
+  window.addEventListener('error', function (e) {
+    if (over) return; var s = e.target;
+    if (s && s.tagName === 'SCRIPT' && s.src) { // файл не докачался: один раз пробуем сами, дальше просим человека
+      var again = true; try { again = !sessionStorage.getItem('db-re'); sessionStorage.setItem('db-re', '1'); } catch (x) { again = false; }
+      if (again) { over = true; return setTimeout(function () { location.reload(); }, 900); } return Z.fail('Игра не докачалась. Проверь интернет и попробуй ещё раз.', s.src.split('/').pop());
+    }
+    if (e.message) err = err || e.message;
+  }, true);
+  window.addEventListener('load', function () { setTimeout(function () { if (!over && !(window.game && window.game.boot)) Z.fail('Игра не запустилась в этом браузере. Открой её в свежем Chrome или Edge.'); }, 600); });
+  var tm = setInterval(function () { if (over || document.hidden) { moved = Date.now(); return; } var d = Date.now() - moved; if (at < 58 && $('lb')) { at += (59 - at) * .035; $('lb').style.width = at.toFixed(1) + '%'; } if (d > 60000) Z.fail('Загрузка встала. Похоже, интернет пропал или очень медленный.'); else if (d > 9000) $('lt').textContent = 'Интернет медленный, ещё качаю'; }, 500);
+})();
+</script>
 
 <script src="lib/three.min.js"></script>
 <script src="js/icons.js"></script>
